@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: siteHead('Not found')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: siteHeader}"></header>
+
+<section class="hero">
+    <div class="wrap">
+        <h1>We could not find that passport</h1>
+        <p>The link may be mistyped, or the passport has not been published yet.</p>
+    </div>
+</section>
+
+<main class="wrap page-top">
+    <section class="panel">
+        <p style="margin:0 0 14px">Browse all published passports instead.</p>
+        <a class="btn" style="width:auto" href="/">See all passports →</a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: siteFooter}"></footer>
+</body>
+</html>

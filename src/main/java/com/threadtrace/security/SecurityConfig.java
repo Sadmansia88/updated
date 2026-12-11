@@ -60,6 +60,8 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .httpBasic(Customizer.withDefaults())
                 .authorizeHttpRequests(a -> a
+                        .requestMatchers(HttpMethod.GET, "/", "/brands/**", "/about", "/css/**", "/js/**", "/favicon.svg",
+                                "/error").permitAll()
                         .requestMatchers("/p/**", "/api/public/**", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/**").hasAnyRole("FACTORY", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/parties/**", "/api/evidence/**", "/api/imports/**")

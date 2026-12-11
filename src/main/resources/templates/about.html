@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: siteHead('How it works')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: siteHeader}"></header>
+
+<section class="hero">
+    <div class="wrap">
+        <h1>How a passport is made</h1>
+        <p>From fabric roll to shipping carton, every step is recorded. The passport shows only what those records and
+            valid certificates support.</p>
+    </div>
+</section>
+
+<main class="wrap page-top">
+    <div class="steps">
+        <section class="panel"><b>1</b><h2>Recorded at the factory</h2>
+            <p>Fabric is received, cut, sewn, washed and packed. Each step is recorded with its weight or piece count, and
+                the system refuses steps that lose more material than allowed.</p></section>
+        <section class="panel"><b>2</b><h2>Backed by certificates</h2>
+            <p>Recycled or organic content counts only while a valid certificate covers it. When a certificate expires, the
+                claim drops out and a new passport version is published.</p></section>
+        <section class="panel"><b>3</b><h2>Published as a passport</h2>
+            <p>Each shipped style gets a passport with composition, origin by step, certificates, care advice and its
+                footprint. Older versions stay available.</p></section>
+        <section class="panel"><b>4</b><h2>Checked by anyone</h2>
+            <p>Records are chained by hashes, so changing one afterwards is detected. The “Verify” button on every
+                passport runs that check.</p></section>
+    </div>
+
+    <h2>What you will not see here</h2>
+    <section class="panel">
+        <p style="margin:0">Exact factory addresses, worker numbers and prices stay private. Brands and auditors see more
+            after signing in to the API; the public website shows only the public part of each passport.</p>
+    </section>
+
+    <h2>Live</h2>
+    <section class="panel">
+        <p style="margin:0">Pages update by themselves. When a passport is published or gets a new version, it appears
+            within about ten seconds, marked “New” or “Updated”, without reloading.</p>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: siteFooter}"></footer>
+</body>
+</html>

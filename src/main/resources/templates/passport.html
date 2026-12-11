@@ -1,46 +1,87 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="'Digital product passport ' + ${view.passportKey()}">Digital product passport</title>
-    <style>
-        body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f6f7f4;color:#1c2a24}
-        header{background:#1f4d3a;color:#fff;padding:16px}
-        header h1{font-size:1.15rem;margin:0}
-        header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
-        main{padding:12px;max-width:640px;margin:0 auto}
-        section{background:#fff;border-radius:8px;padding:12px 14px;margin:12px 0;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-        h2{font-size:1rem;margin:0 0 8px;color:#1f4d3a}
-        dl{margin:0;display:grid;grid-template-columns:40% 60%;gap:4px 8px;font-size:.92rem}
-        dt{color:#566}
-        dd{margin:0;word-break:break-word}
-        footer{padding:12px;font-size:.8rem;color:#566;text-align:center}
-        img{display:block;margin:8px auto}
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: siteHead(${summary.style() != null ? summary.style() : 'Digital product passport ' + view.passportKey()})}"></head>
 <body>
-<header>
-    <h1>Digital product passport</h1>
-    <p th:text="'Version ' + ${view.version()} + ' · ' + ${view.passportKey()}">Version 1</p>
-</header>
-<main>
-    <section th:each="s : ${sections}">
-        <h2 th:text="${s.title()}">Section</h2>
-        <dl>
-            <th:block th:each="r : ${s.rows()}">
-                <dt th:text="${r.label()}">label</dt>
-                <dd th:text="${r.text()}">value</dd>
-            </th:block>
-        </dl>
-    </section>
-    <section>
-        <h2>Scan again</h2>
-        <img th:src="${qrUrl}" alt="QR code of this passport" width="160" height="160" loading="lazy">
-    </section>
+<header th:replace="~{fragments/layout :: siteHeader}"></header>
+
+<section class="hero">
+    <div class="wrap">
+        <p class="crumbs">
+            <a href="/">Passports</a> ›
+            <a th:if="${summary.brand() != null}" th:href="|/brands/${summary.brandSlug()}|" th:text="${summary.brand()}">Brand</a>
+            <th:block th:if="${summary.brand() != null}">›</th:block>
+            <span th:text="${view.passportKey()}">KEY</span>
+        </p>
+        <h1 th:text="${summary.style() != null ? summary.style() : 'Digital product passport'}">Digital product passport</h1>
+        <p>Digital product passport <span th:text="${view.passportKey()}">KEY</span></p>
+        <div id="headline" class="headline" data-live>
+            <span class="badge" th:text="'Version ' + ${view.version()}">Version 1</span>
+            <span class="badge" th:if="${summary.recycledPct() != null}" th:text="${#numbers.formatDecimal(summary.recycledPct(), 1, 0)} + '% recycled'">20% recycled</span>
+            <span class="badge" th:if="${summary.organicPct() != null}" th:text="${#numbers.formatDecimal(summary.organicPct(), 1, 0)} + '% organic'">organic</span>
+            <span class="badge" th:if="${summary.certificates() > 0}" th:text="${summary.certificates()} + (${summary.certificates() == 1} ? ' valid certificate' : ' valid certificates')">1 certificate</span>
+        </div>
+    </div>
+</section>
+
+<main class="wrap page-top" th:attr="data-passport-key=${view.passportKey()},data-passport-version=${view.version()}">
+    <div class="passport-layout">
+        <div id="content" data-live>
+            <div class="notice" th:if="${!viewingLatest}">
+                You are looking at version <b th:text="${view.version()}">1</b>, an older version of this passport.
+                <a th:href="|/p/${view.passportKey()}|">See the latest version (<th:block th:text="${latest}">2</th:block>) →</a>
+            </div>
+            <div class="notice" th:if="${fromCache}">Shown from the saved copy while the database is unavailable.</div>
+
+            <section class="panel" th:each="s : ${sections}">
+                <h2 th:text="${s.title()}">Section</h2>
+                <dl>
+                    <th:block th:each="r : ${s.rows()}">
+                        <dt th:text="${r.label()}">label</dt>
+                        <dd th:text="${r.text()}">value</dd>
+                    </th:block>
+                </dl>
+            </section>
+        </div>
+
+        <aside>
+            <section class="panel qr">
+                <h2>Scan this passport</h2>
+                <img th:src="${qrUrl}" alt="QR code that opens this passport" width="180" height="180">
+                <p>The QR code on the garment label opens this page.</p>
+            </section>
+
+            <section class="panel">
+                <h2>Is it genuine?</h2>
+                <p style="margin:0 0 12px;font-size:.92rem;color:var(--muted)">Check that the production records behind this passport have not been changed since it was published.</p>
+                <a class="btn" th:href="${viewingLatest} ? |/p/${view.passportKey()}/verify| : |/p/${view.passportKey()}/verify?v=${view.version()}|">✓ Verify this passport</a>
+            </section>
+
+            <section id="versions" class="panel" data-live>
+                <h2>Versions</h2>
+                <ul class="versions">
+                    <li th:each="n : ${#lists.sort(versions)}">
+                        <span class="cur" th:if="${n == view.version()}">Version <th:block th:text="${n}">1</th:block><small th:text="${n == latest} ? 'latest · viewing' : 'viewing'">viewing</small></span>
+                        <a th:unless="${n == view.version()}" th:href="${n == latest} ? |/p/${view.passportKey()}| : |/p/${view.passportKey()}?v=${n}|">
+                            Version <th:block th:text="${n}">2</th:block><small th:if="${n == latest}">latest</small>
+                        </a>
+                    </li>
+                </ul>
+                <p style="margin:10px 0 0;font-size:.85rem;color:var(--muted)">A new version is published when a certificate is added or expires, or a record is corrected. Old versions stay readable.</p>
+            </section>
+
+            <section class="panel" th:if="${!#lists.isEmpty(related)}">
+                <h2>Other passports</h2>
+                <div class="related">
+                    <a th:each="p : ${related}" th:href="|/p/${p.key()}|">
+                        <span th:text="${p.style()}">Style</span>
+                        <small th:text="${p.brand()}">Brand</small>
+                    </a>
+                </div>
+            </section>
+        </aside>
+    </div>
 </main>
-<footer>
-    <a th:href="${view.verifyUrl()}">Verify that the production records behind this passport are unaltered</a>
-</footer>
+
+<footer th:replace="~{fragments/layout :: siteFooter}"></footer>
 </body>
 </html>

@@ -23,6 +23,7 @@ spring:
     cache: true
 
 server:
+  port: ${PORT:8080}
   compression:
     enabled: true
     min-response-size: 512
@@ -39,7 +40,9 @@ management:
 # type or emission factor is added here and nowhere else.
 # ---------------------------------------------------------------------------
 threadtrace:
-  public-base-url: http://localhost:8080
+  # Address that QR codes and verification links point to. Left empty, it is found on its own:
+  # Render (RENDER_EXTERNAL_URL), a GitHub codespace, or http://localhost:8080. Set PUBLIC_BASE_URL for a domain.
+  public-base-url: ${PUBLIC_BASE_URL:}
   evidence-dir: data/evidence
   cache-dir: data/public-cache
   allocation-method: MASS          # MASS | PIECES  (strategy used to share footprint through splits/merges)

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Shared parts of every page of the public website. -->
+<head th:fragment="siteHead(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · ThreadTrace'">ThreadTrace</title>
+    <meta name="description" content="Digital product passports: where clothes are made, what they are made of, and the proof behind it.">
+    <meta name="theme-color" content="#1f4d3a">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/site.css">
+    <script src="/js/live.js" defer></script>
+</head>
+<body>
+
+<header class="site-header" th:fragment="siteHeader">
+    <div class="wrap">
+        <a class="logo" href="/">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2f6b52"/><path d="M9 22c4-1 6-4 7-8s4-6 7-6" fill="none" stroke="#7ee2a8" stroke-width="2.6" stroke-linecap="round"/><circle cx="9" cy="22" r="2.6" fill="#fff"/><circle cx="23" cy="8" r="2.6" fill="#fff"/></svg>
+            ThreadTrace
+        </a>
+        <nav class="nav" aria-label="Main">
+            <a href="/" th:classappend="${active == 'home'} ? 'on'">Passports</a>
+            <details data-menu th:classappend="${active == 'brands'} ? 'on'">
+                <summary>Brands ▾</summary>
+                <div class="dropdown">
+                    <a th:each="b : ${brands}" th:href="|/brands/${b.slug()}|">
+                        <span th:text="${b.name()}">Brand</span>
+                        <small th:text="${b.passports()}">2</small>
+                    </a>
+                    <a th:if="${#lists.isEmpty(brands)}" href="/">No brands yet</a>
+                </div>
+            </details>
+            <a href="/about" th:classappend="${active == 'about'} ? 'on'">How it works</a>
+        </nav>
+        <span class="live" data-live-status title="This page updates by itself"><i></i><span>Live</span></span>
+    </div>
+</header>
+
+<footer class="site-footer" th:fragment="siteFooter">
+    <div class="wrap">
+        <span>ThreadTrace · digital product passports for garments</span>
+        <span>Every figure is backed by a certificate or a production record. <a href="/about">How it works</a></span>
+    </div>
+</footer>
+
+<!-- One passport card; the whole card is a link to the passport. -->
+<a th:fragment="card(p)" class="card" th:href="|/p/${p.key()}|" th:attr="data-key=${p.key()},data-version=${p.version()}">
+    <div>
+        <div class="brand" th:text="${p.brand()}">Brand</div>
+        <h3 th:text="${p.style()}">Style</h3>
+        <div class="code" th:text="${p.key()}">KEY</div>
+    </div>
+    <div class="meta">
+        <span class="badge new" data-flag hidden>New</span>
+        <span class="badge" th:if="${p.recycledPct() != null}" th:text="${#numbers.formatDecimal(p.recycledPct(), 1, 0)} + '% recycled'">20% recycled</span>
+        <span class="badge" th:if="${p.organicPct() != null}" th:text="${#numbers.formatDecimal(p.organicPct(), 1, 0)} + '% organic'">100% organic</span>
+        <span class="badge" th:if="${p.certificates() > 0}" th:text="${p.certificates()} + (${p.certificates() == 1} ? ' certificate' : ' certificates')">1 certificate</span>
+        <span class="badge amber" th:if="${p.certificates() == 0}">No valid certificate</span>
+        <span class="badge grey" th:if="${!#lists.isEmpty(p.countries())}" th:text="${#strings.listJoin(p.countries(), ' · ')}">Bangladesh</span>
+    </div>
+    <footer>
+        <span>Version <th:block th:text="${p.version()}">1</th:block> ·
+            <time data-ago th:datetime="${p.generatedAt()}" th:text="${#strings.substring(p.generatedAt().toString(), 0, 10)}">2026-01-01</time></span>
+        <span class="go">View passport →</span>
+    </footer>
+</a>
+
+</body>
+</html>

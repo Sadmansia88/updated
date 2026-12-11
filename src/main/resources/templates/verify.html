@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: siteHead('Verify ' + ${key})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: siteHeader}"></header>
+
+<section class="hero">
+    <div class="wrap">
+        <p class="crumbs"><a href="/">Passports</a> › <a th:href="|/p/${key}|" th:text="${key}">KEY</a> › Verify</p>
+        <h1>Is this passport genuine?</h1>
+        <p>Each production step is recorded as an event linked to the one before it by a hash. Changing any past record
+            breaks the chain, so it can be detected.</p>
+    </div>
+</section>
+
+<main class="wrap page-top">
+    <section class="panel">
+        <div class="verdict" th:classappend="${result.valid()} ? '' : 'bad'">
+            <div class="mark" th:text="${result.valid()} ? '✓' : '✗'">✓</div>
+            <div>
+                <h1 th:text="${result.valid()} ? 'The records are unaltered' : 'The records have been changed'">The records are unaltered</h1>
+                <p th:if="${result.valid()}">The production records behind version <th:block th:text="${result.version()}">1</th:block>
+                    are exactly as they were when it was published.</p>
+                <p th:unless="${result.valid()}">At least one production record behind version <th:block th:text="${result.version()}">1</th:block>
+                    no longer matches what was published. Treat the claims of this version with caution.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Details</h2>
+        <dl>
+            <dt>Passport</dt><dd><a th:href="|/p/${key}|" th:text="${key}">KEY</a></dd>
+            <dt>Version checked</dt><dd th:text="${result.version()}">1</dd>
+            <dt>Latest version</dt>
+            <dd th:text="${result.upToDate()} ? 'Yes, nothing has changed since' : 'No, newer records exist; see the latest version'">Yes</dd>
+            <dt>Fingerprint (root hash)</dt><dd class="hash" th:text="${result.rootHash()}">hash</dd>
+        </dl>
+    </section>
+
+    <p style="display:flex;gap:12px;flex-wrap:wrap">
+        <a class="btn" style="width:auto" th:href="|/p/${key}|">← Back to the passport</a>
+        <a class="btn ghost" style="width:auto" th:href="|/api/public/verify/${key}?version=${result.version()}|" target="_blank" rel="noopener">Machine-readable result (JSON) ↗</a>
+    </p>
+</main>
+
+<footer th:replace="~{fragments/layout :: siteFooter}"></footer>
+</body>
+</html>

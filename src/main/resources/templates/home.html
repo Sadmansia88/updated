@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: siteHead('Digital product passports')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: siteHeader}"></header>
+
+<section class="hero">
+    <div class="wrap">
+        <h1>Know where your clothes come from</h1>
+        <p>Every garment here has a digital product passport: what it is made of, where each step happened, which
+            certificates back it, and its footprint. Claims without proof are left out.</p>
+    </div>
+</section>
+
+<main class="wrap page-top">
+    <div id="stats" class="stats" data-live>
+        <div class="stat"><b th:text="${stats.passports()}">3</b><span>product passports</span></div>
+        <div class="stat"><b th:text="${stats.brands()}">2</b><span>brands</span></div>
+        <div class="stat"><b th:text="${stats.certified()}">2</b><span>with a valid certificate</span></div>
+        <div class="stat"><b th:text="${stats.avgRecycled()}">20%</b><span>average recycled content</span></div>
+    </div>
+
+    <div class="toolbar">
+        <input class="search" type="search" placeholder="Search style, brand, country…" aria-label="Search passports" data-search>
+        <nav class="chips" aria-label="Brands">
+            <a class="chip on" href="/">All</a>
+            <a class="chip" th:each="b : ${brands}" th:href="|/brands/${b.slug()}|" th:text="${b.name()}">Brand</a>
+        </nav>
+    </div>
+
+    <div id="catalogue" class="grid" data-live>
+        <th:block th:each="p : ${passports}"><a th:replace="~{fragments/layout :: card(${p})}"></a></th:block>
+        <div class="empty" th:if="${#lists.isEmpty(passports)}">No passports have been published yet. New ones appear here by themselves.</div>
+    </div>
+    <div class="empty" data-no-results hidden>No passport matches your search.</div>
+</main>
+
+<footer th:replace="~{fragments/layout :: siteFooter}"></footer>
+</body>
+</html>

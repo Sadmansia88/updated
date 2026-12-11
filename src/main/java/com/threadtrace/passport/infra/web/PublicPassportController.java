@@ -6,6 +6,7 @@ import com.threadtrace.passport.application.PassportService.PassportVerification
 import com.threadtrace.passport.application.PublicPassportService;
 import com.threadtrace.passport.application.PublicPassportService.Served;
 import com.threadtrace.passport.application.QrService;
+import com.threadtrace.passport.domain.PassportSummary;
 import com.threadtrace.passport.domain.PublicPassportView;
 import com.threadtrace.shared.NotFoundException;
 import org.springframework.http.CacheControl;
@@ -62,11 +63,19 @@ public class PublicPassportController {
         try {
             served = service.get(key, v);
         } catch (NotFoundException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.TEXT_PLAIN)
-                    .body("Passport not found");
+            Context ctx = new Context(Locale.ENGLISH);
+            List<PassportSummary> all = service.catalogue();
+            ctx.setVariable("brands", PublicSiteController.brands(all));
+            ctx.setVariable("active", "");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.TEXT_HTML)
+                    .body(templates.process("notfound", ctx));
         }
         PublicPassportView view = served.view();
-        String etag = "\"" + key + "-v" + view.version() + "\"";
+        List<PassportSummary> all = service.catalogue();
+        List<Integer> versions = service.versions(key);
+        int latest = versions.isEmpty() ? view.version() : versions.get(versions.size() - 1);
+        // the page also lists the versions, so its tag changes when a newer version is published
+        String etag = "\"" + key + "-v" + view.version() + "-of-" + latest + "\"";
         if (etag.equals(inm)) {
             return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).cacheControl(CACHE).build();
         }
@@ -74,6 +83,14 @@ public class PublicPassportController {
         ctx.setVariable("view", view);
         ctx.setVariable("sections", sectionsOf(view));
         ctx.setVariable("qrUrl", "/p/" + key + "/qr.png");
+        ctx.setVariable("versions", versions);
+        ctx.setVariable("latest", latest);
+        ctx.setVariable("viewingLatest", view.version() == latest);
+        ctx.setVariable("summary", PassportSummary.of(view));
+        ctx.setVariable("related", all.stream().filter(p -> !p.key().equals(key)).limit(3).toList());
+        ctx.setVariable("brands", PublicSiteController.brands(all));
+        ctx.setVariable("active", "home");
+        ctx.setVariable("fromCache", served.fromCache());
         String html = templates.process("passport", ctx);
         return ResponseEntity.ok().eTag(etag).cacheControl(CACHE)
                 .header("X-Served-From", served.fromCache() ? "cache" : "database")
@@ -124,16 +141,64 @@ public class PublicPassportController {
         view.sections().forEach(s -> {
             List<Row> rows = new ArrayList<>();
             for (Map.Entry<String, Object> f : new LinkedHashMap<>(s.fields()).entrySet()) {
-                rows.add(new Row(label(f.getKey()), DisplayFormatter.format(f.getValue())));
+                if (f.getValue() != null) {
+                    rows.add(new Row(label(f.getKey()), text(f.getKey(), f.getValue())));
+                }
             }
-            out.add(new SectionModel(s.title(), rows));
+            if (!rows.isEmpty()) {
+                out.add(new SectionModel(s.title(), rows));
+            }
         });
         return out;
     }
 
+    /** Labels for the fields people read most; any other field name is turned from camelCase into words. */
+    private static final Map<String, String> LABELS = Map.ofEntries(
+            Map.entry("styleCode", "Style code"), Map.entry("destinationCountry", "Sold in"),
+            Map.entry("fibresPct", "Fibres"), Map.entry("recycledContentPct", "Recycled content"),
+            Map.entry("organicContentPct", "Organic content"), Map.entry("countryByStep", "Made in"),
+            Map.entry("certificates", "Valid certificates"), Map.entry("endOfLife", "End of life"),
+            Map.entry("waterLitres", "Water"), Map.entry("energyKwh", "Energy"), Map.entry("co2eKg", "CO₂e emissions"));
+
     /** camelCase field name to a readable label. */
-    private static String label(String name) {
+    static String label(String name) {
+        String known = LABELS.get(name);
+        if (known != null) {
+            return known;
+        }
         String spaced = name.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT);
         return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
+    }
+
+    /** A field value as text, with its unit, and certificates and per-step origins written out. */
+    @SuppressWarnings("unchecked")
+    static String text(String name, Object value) {
+        String unit = name.endsWith("Pct") ? "%" : name.endsWith("Litres") ? " L per piece"
+                : name.endsWith("Kwh") ? " kWh per piece" : name.endsWith("Kg") ? " kg per piece" : "";
+        if (value instanceof Number && !unit.isEmpty()) {
+            return DisplayFormatter.format(value) + unit;
+        }
+        if ("fibresPct".equals(name) && value instanceof Map<?, ?> m) {
+            List<String> parts = new ArrayList<>();
+            m.forEach((k, v) -> parts.add(DisplayFormatter.format(v) + "% " + k));
+            return String.join(", ", parts);
+        }
+        if ("countryByStep".equals(name) && value instanceof Map<?, ?> m) {
+            List<String> parts = new ArrayList<>();
+            m.forEach((k, v) -> parts.add(k + " in " + DisplayFormatter.format(v).replace("; ", " and ")));
+            return String.join(" · ", parts);
+        }
+        if ("certificates".equals(name) && value instanceof List<?> list) {
+            List<String> parts = new ArrayList<>();
+            for (Object o : list) {
+                if (o instanceof Map<?, ?> c) {
+                    parts.add(c.get("standard") + ", issued by " + c.get("issuer") + ", valid until " + c.get("validUntil"));
+                } else {
+                    parts.add(DisplayFormatter.format(o));
+                }
+            }
+            return String.join("; ", parts);
+        }
+        return DisplayFormatter.format(value);
     }
 }
