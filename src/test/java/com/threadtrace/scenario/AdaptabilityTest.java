@@ -1,5 +1,8 @@
 package com.threadtrace.scenario;
 
+import com.threadtrace.IntegrationSupport;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import com.threadtrace.config.TtProperties;
 import com.threadtrace.passport.application.PassportContext;
 import com.threadtrace.passport.application.PassportContributor;
@@ -27,8 +30,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * no production code touched), and a new passport field arrives as one new bean.
  */
 @SpringBootTest(properties = {URL + "adapt" + H2_OPTIONS,
-        "threadtrace.evidence-dir=target/test-data/adapt/evidence",
-        "threadtrace.cache-dir=target/test-data/adapt/cache",
         "threadtrace.steps.embroider.label=Embroider",
         "threadtrace.steps.embroider.kind=TRANSFORM",
         "threadtrace.steps.embroider.max-loss-pct=1",
@@ -37,6 +38,11 @@ import static org.junit.jupiter.api.Assertions.*;
         "threadtrace.evidence-types.bluesign.claim=NONE",
         "threadtrace.emission-factors.biogas=0.05"})
 class AdaptabilityTest {
+    @DynamicPropertySource
+    static void dirs(DynamicPropertyRegistry registry) {
+        IntegrationSupport.freshDirs(registry, "adapt");
+    }
+
     @TestConfiguration
     static class ExtraField {
         @Bean

@@ -1,5 +1,8 @@
 package com.threadtrace.importer;
 
+import com.threadtrace.IntegrationSupport;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import com.threadtrace.demo.DemoDataService;
 import com.threadtrace.lot.application.LotCommands.OutputSpec;
 import com.threadtrace.lot.application.LotCommands.RecordEvent;
@@ -31,10 +34,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** FR9: valid rows are imported, invalid rows are rejected one by one with a reason, in CSV and in Excel. */
-@SpringBootTest(properties = {URL + "import" + H2_OPTIONS, "threadtrace.evidence-dir=target/test-data/import/evidence",
-        "threadtrace.cache-dir=target/test-data/import/cache"})
+@SpringBootTest(properties = {URL + "import" + H2_OPTIONS})
 @AutoConfigureMockMvc
 class ImportTest {
+    @DynamicPropertySource
+    static void dirs(DynamicPropertyRegistry registry) {
+        IntegrationSupport.freshDirs(registry, "import");
+    }
+
     @Autowired MockMvc mvc;
     @Autowired DemoDataService demo;
     @Autowired LotEventService events;

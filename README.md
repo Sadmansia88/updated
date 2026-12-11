@@ -4,13 +4,25 @@ Garment supply-chain traceability and digital product passports (Spring Boot 3.4
 A modular monolith: lots and hash-chained events, lineage traces, mass balance, certificates and claims,
 footprint, audience-restricted passports with QR codes, factory imports, integrity verification.
 
-## Verification status (read this first)
+## Verification status
 
-This project was written in an environment where Maven Central was blocked, so **it has not been compiled with
-Maven and no test has been run**. What was checked: all 129 Java files parse with `javac` 21 (no syntax errors; only
-the missing-library symbol errors that are expected without dependencies), and module dependencies were checked for
-cycles with a script. Expect to fix a few compile errors on first build.
-Not done: running the tests, the PostgreSQL profile, the 200k-lot benchmark (QA1), the Neo4j comparison (not attempted).
+Built and tested with Maven (Java 21 JDK, `release 17`):
+
+- `mvn test`: all 38 tests pass (unit, architecture fitness, demo scenario, adaptability, import), also on repeated runs.
+- `mvn test -Pbench`: the QA1 benchmark passes: 199,998 lots and 1,999,980 events in H2, backward trace 2 ms and
+  forward trace 1 ms on a 4-core machine.
+- `mvn spring-boot:run -Dspring-boot.run.profiles=demo`: the demo starts and the "Try it" requests below answer as
+  described (public page, public JSON, verification, audit findings, brand scoping, QR code, import).
+
+Fixed on the first real build: a missing `@Controller` import; `party.country` and `shipment.destination_country`
+widened from `VARCHAR(2)` to `VARCHAR(64)` (the data holds country names); brand users lost their brand scope because
+`InMemoryUserDetailsManager` stores plain `User` copies, so `SecurityConfig` now returns a `TtUser` itself; integration
+tests now start from empty evidence and cache folders, because cached passport versions from an earlier run were loaded
+into the next one.
+
+Not tested here: the PostgreSQL profile (needs Docker) and the Neo4j comparison (not attempted).
+
+Note: the demo data loads just after the server starts, so the first requests can answer 404 for a second or two.
 
 ## Run
 

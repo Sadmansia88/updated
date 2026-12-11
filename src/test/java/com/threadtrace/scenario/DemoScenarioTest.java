@@ -1,5 +1,8 @@
 package com.threadtrace.scenario;
 
+import com.threadtrace.IntegrationSupport;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import com.threadtrace.audit.application.Finding;
 import com.threadtrace.audit.application.ProblemScanner;
 import com.threadtrace.demo.DemoDataService;
@@ -41,12 +44,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Runs the whole product against the seeded dataset with planted problems: QA2 (detection), QA3 (confidentiality),
  * traces (FR3), BLOCK rule (FR4), passport versioning (FR5, FR7), cache fallback (QA4) and tamper detection (FR10).
  */
-@SpringBootTest(properties = {URL + "scenario" + H2_OPTIONS,
-        "threadtrace.evidence-dir=target/test-data/scenario/evidence",
-        "threadtrace.cache-dir=target/test-data/scenario/cache"})
+@SpringBootTest(properties = {URL + "scenario" + H2_OPTIONS})
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class DemoScenarioTest {
+    @DynamicPropertySource
+    static void dirs(DynamicPropertyRegistry registry) {
+        IntegrationSupport.freshDirs(registry, "scenario");
+    }
+
     @Autowired MockMvc mvc;
     @Autowired DemoDataService demo;
     @Autowired ProblemScanner scanner;
@@ -98,7 +104,8 @@ class DemoScenarioTest {
         assertTrue(over.contains("\"recycledContentPct\":20"), "over-claimed 50% must be shown as the certified 20%: " + over);
         assertFalse(over.contains("\"recycledContentPct\":50"), "the declared value must not be shown as content");
         String expired = body(mvc.perform(get("/api/public/passports/SHP-003-BJ-300")).andExpect(status().isOk()).andReturn());
-        assertTrue(expired.contains("\"organicContentPct\":0"), "expired certificate means no organic claim: " + expired);
+        // unsupported content is left out of the public passport, never shown as a claim (CompositionContributor)
+        assertFalse(expired.contains("organicContentPct"), "expired certificate means no organic claim: " + expired);
         String clean = body(mvc.perform(get("/api/public/passports/SHP-001-NJ-100")).andExpect(status().isOk()).andReturn());
         assertTrue(clean.contains("\"organicContentPct\":100"), clean);
     }
