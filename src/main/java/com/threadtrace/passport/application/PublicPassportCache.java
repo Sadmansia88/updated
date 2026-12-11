@@ -14,6 +14,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -72,6 +74,18 @@ public class PublicPassportCache {
 
     public Optional<PublicPassportView> version(String key, int version) {
         return Optional.ofNullable(versions.get(versionKey(key, version)));
+    }
+
+    /** The latest cached version of every passport, for the public website when the database is down. */
+    public List<PublicPassportView> allLatest() {
+        return latest.values().stream().sorted(Comparator.comparing(PublicPassportView::passportKey)).toList();
+    }
+
+    /** The cached version numbers of one passport, in order. */
+    public List<Integer> versions(String key) {
+        String prefix = key + "#";
+        return versions.keySet().stream().filter(k -> k.startsWith(prefix))
+                .map(k -> Integer.parseInt(k.substring(prefix.length()))).sorted().toList();
     }
 
     private void remember(PublicPassportView view) {

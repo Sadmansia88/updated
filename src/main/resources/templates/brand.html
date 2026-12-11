@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: siteHead(${brandName})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: siteHeader}"></header>
+
+<section class="hero">
+    <div class="wrap">
+        <p class="crumbs"><a href="/">Passports</a> › <span th:text="${brandName}">Brand</span></p>
+        <h1 th:text="${brandName}">Brand</h1>
+        <p>All product passports of this brand. Each one shows only what certificates and production records support.</p>
+    </div>
+</section>
+
+<main class="wrap page-top">
+    <div id="stats" class="stats" data-live>
+        <div class="stat"><b th:text="${stats.passports()}">2</b><span>product passports</span></div>
+        <div class="stat"><b th:text="${stats.certified()}">2</b><span>with a valid certificate</span></div>
+        <div class="stat"><b th:text="${stats.avgRecycled()}">20%</b><span>average recycled content</span></div>
+    </div>
+
+    <div class="toolbar">
+        <input class="search" type="search" placeholder="Search style or country…" aria-label="Search passports" data-search>
+        <nav class="chips" aria-label="Brands">
+            <a class="chip" href="/">All</a>
+            <a class="chip" th:each="b : ${brands}" th:href="|/brands/${b.slug()}|" th:text="${b.name()}"
+               th:classappend="${b.slug() == brandSlug} ? 'on'">Brand</a>
+        </nav>
+    </div>
+
+    <div id="catalogue" class="grid" data-live>
+        <th:block th:each="p : ${passports}"><a th:replace="~{fragments/layout :: card(${p})}"></a></th:block>
+    </div>
+    <div class="empty" data-no-results hidden>No passport matches your search.</div>
+</main>
+
+<footer th:replace="~{fragments/layout :: siteFooter}"></footer>
+</body>
+</html>

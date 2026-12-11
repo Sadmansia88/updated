@@ -51,6 +51,43 @@ curl -u factory:factory123 -F file=@cut.csv localhost:8080/api/imports/cutting-r
 Planted problems in the demo data: over-claimed recycled content (declared 50%, certified 20%, lot `FAB-REC-1`),
 expired organic certificate (`FAB-ORG-2`), cutting loss of 15% against a 12% limit (`CUT-ORG-2`), orphan lot (`ORPHAN-1`).
 
+## Public website
+
+Open `http://localhost:8080/` (no login). Pages:
+
+| Address | What it shows |
+|---|---|
+| `/` | All passports as cards, with search and brand filter, plus headline figures |
+| `/brands/{brand}` | One brand's passports, e.g. `/brands/nordic-threads` |
+| `/p/{key}` | A passport: composition, origin, certificates, care, footprint, QR code, versions, other passports |
+| `/p/{key}?v=2` | An older version, with a link to the latest |
+| `/p/{key}/verify` | Whether the production records behind the passport are unaltered |
+| `/about` | How a passport is made |
+
+**Live:** every page asks `/api/public/passports` every 10 seconds whether a passport was added or got a new version
+(an ETag keeps the answer tiny when nothing changed). When something changed, the page swaps in the new content without
+reloading, marks the card "New" or "Updated" and shows a short notice. To see it, keep `/` open and add a certificate:
+
+```
+curl -u factory:factory123 -H 'Content-Type: application/json' \
+  -d '{"typeCode":"gots","issuer":"Control Union","scopeType":"LOT","scopeCode":"FAB-ORG-2","validFrom":"2026-01-01","validTo":"2030-01-01","certifiedOrganicPct":100}' \
+  localhost:8080/api/evidence
+```
+
+The "Organic shirt" card turns to version 2 within about 10 seconds. The website shows only the public view of each
+passport; `PublicSiteTest` checks every page for confidential values.
+
+## Put it on the internet (Render)
+
+1. Sign in at https://render.com with GitHub.
+2. **New**, then **Blueprint**, select this repository, then **Apply**. Render builds the `Dockerfile` using `render.yaml`.
+3. After the build (about 5 minutes) the site is at `https://threadtrace-xxxx.onrender.com`. QR codes and verification
+   links use that address on their own (`RENDER_EXTERNAL_URL`); set `PUBLIC_BASE_URL` to use your own domain.
+
+The free plan sleeps after 15 minutes without visitors, so the first visit after that takes about a minute. The demo
+keeps its data in memory: every start loads the demo dataset again and forgets changes. For lasting data, add a
+PostgreSQL database and run with the `postgres` profile (not tested yet).
+
 ## API
 
 | Method and path | Who | Purpose |
@@ -87,4 +124,4 @@ trade-off analysis, fitness functions, requirement-to-code-to-test matrix.
 2. **Actions tab**: the `build` workflow runs `mvn test` on every push (the first real compile and test run; read the
    failures there). Run it manually with "Run workflow" to include the QA1 benchmark.
 3. **Codespaces**: Code, Codespaces, Create. The dev container has Java 17 and Maven; then run
-   `mvn spring-boot:run -Dspring-boot.run.profiles=demo` and open the forwarded port 8080, path `/p/SHP-002-NJ-200`.
+   `mvn spring-boot:run -Dspring-boot.run.profiles=demo` and open the forwarded port 8080 (Ports tab, globe icon).

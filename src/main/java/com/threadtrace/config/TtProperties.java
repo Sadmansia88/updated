@@ -56,8 +56,27 @@ public record TtProperties(
         massTolerancePct = massTolerancePct == null ? 0.5 : massTolerancePct;
         evidenceDir = evidenceDir == null ? "data/evidence" : evidenceDir;
         cacheDir = cacheDir == null ? "data/public-cache" : cacheDir;
-        publicBaseUrl = publicBaseUrl == null ? "http://localhost:8080" : publicBaseUrl;
+        publicBaseUrl = publicBaseUrl == null || publicBaseUrl.isBlank() ? detectBaseUrl(System.getenv())
+                : publicBaseUrl.replaceAll("/+$", "");
         users = users == null ? List.of() : users;
+    }
+
+    /**
+     * The address QR codes and verification links point to, when {@code threadtrace.public-base-url} is not set:
+     * the site's own address on Render or in a GitHub codespace, otherwise localhost.
+     */
+    static String detectBaseUrl(Map<String, String> env) {
+        String render = env.get("RENDER_EXTERNAL_URL");
+        if (render != null && !render.isBlank()) {
+            return render.replaceAll("/+$", "");
+        }
+        String codespace = env.get("CODESPACE_NAME");
+        String domain = env.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN");
+        String port = env.getOrDefault("PORT", "8080");
+        if (codespace != null && !codespace.isBlank() && domain != null && !domain.isBlank()) {
+            return "https://" + codespace + "-" + port + "." + domain;
+        }
+        return "http://localhost:" + port;
     }
 
     private static <V> Map<String, V> ci(Map<String, V> in) {
