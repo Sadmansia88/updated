@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead('Overview')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <h1 th:text="'Welcome, ' + ${me.username()}">Welcome</h1>
+        <p class="lead" th:if="${me.factory()}">Factory view: every lot, its trace and the certificates that need attention.</p>
+        <p class="lead" th:if="${me.brand()}">Brand view: only <b th:text="${me.brandCode()}">BRAND</b>'s lots and passports, including supplier detail the public does not see.</p>
+        <p class="lead" th:if="${me.auditor()}">Auditor view: everything, read-only, including problems the system found and confidential fields.</p>
+
+        <div class="stats">
+            <a class="stat" href="/app/lots" style="text-decoration:none;color:inherit"><b th:text="${lotCount}">12</b><span>lots you can see</span></a>
+            <a class="stat" th:if="${passports != null}" href="/app/passports" style="text-decoration:none;color:inherit"><b th:text="${#lists.size(passports)}">3</b><span>passports</span></a>
+            <a class="stat" th:if="${expiring != null}" href="/app/alerts" style="text-decoration:none;color:inherit"><b th:text="${#lists.size(expiring)}">1</b><span>certificates expiring soon</span></a>
+            <a class="stat" th:if="${alerts != null}" href="/app/alerts" style="text-decoration:none;color:inherit"><b th:text="${#lists.size(alerts)}">2</b><span>certificate alerts</span></a>
+            <a class="stat" th:if="${findings != null}" href="/app/findings" style="text-decoration:none;color:inherit"><b th:text="${#lists.size(findings)}" style="color:var(--red)">4</b><span>audit findings</span></a>
+        </div>
+
+        <h2>Trace a lot</h2>
+        <section class="panel">
+            <form action="/app/trace" method="get" class="form-row">
+                <div class="field">
+                    <label for="code">Lot code</label>
+                    <input id="code" name="code" placeholder="e.g. a carton or fabric lot code" list="lotcodes" required>
+                    <datalist id="lotcodes"><option th:each="l : ${recentLots}" th:value="${l.code()}"></option></datalist>
+                </div>
+                <div class="field" style="flex:0 0 200px">
+                    <label for="dir">Direction</label>
+                    <select id="dir" name="dir">
+                        <option value="backward">Backward: to the sources</option>
+                        <option value="forward">Forward: to the shipments</option>
+                    </select>
+                </div>
+                <button class="btn" type="submit" style="width:auto">Trace</button>
+            </form>
+            <p class="hint" th:if="${!#lists.isEmpty(cartons)}" style="margin:12px 0 0">Try a carton:
+                <th:block th:each="c, st : ${cartons}"><a th:href="|/app/trace?code=${c.code()}&dir=backward|" th:text="${c.code()}">CTN</a><th:block th:unless="${st.last}">, </th:block></th:block>
+            </p>
+        </section>
+
+        <th:block th:if="${findings != null and !#lists.isEmpty(findings)}">
+            <h2>Latest audit findings <a class="hint" href="/app/findings" style="font-weight:400">see all →</a></h2>
+            <div class="table-wrap">
+                <table class="data">
+                    <thead><tr><th>Severity</th><th>Problem</th><th>Subject</th><th>What was found</th></tr></thead>
+                    <tbody>
+                    <tr th:each="f, st : ${findings}" th:if="${st.index < 4}">
+                        <td><span class="badge" th:classappend="${f.severity() == 'HIGH'} ? 'red' : 'amber'" th:text="${f.severity()}">HIGH</span></td>
+                        <td class="mono" th:text="${f.code()}">CODE</td>
+                        <td><a th:if="${f.subjectType() == 'LOT'}" th:href="|/app/lots/${f.subject()}|" th:text="${f.subject()}">LOT</a>
+                            <span th:unless="${f.subjectType() == 'LOT'}" th:text="${f.subject()}">X</span></td>
+                        <td th:text="${f.message()}">message</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </th:block>
+
+        <th:block th:if="${expiring != null and !#lists.isEmpty(expiring)}">
+            <h2>Certificates expiring within 30 days <a class="hint" href="/app/alerts" style="font-weight:400">see all →</a></h2>
+            <div class="table-wrap">
+                <table class="data">
+                    <thead><tr><th>Certificate</th><th>Issuer</th><th>Scope</th><th>Valid until</th></tr></thead>
+                    <tbody>
+                    <tr th:each="e : ${expiring}">
+                        <td th:text="${#strings.toUpperCase(e.typeCode())}">GOTS</td>
+                        <td th:text="${e.issuer()}">issuer</td>
+                        <td th:text="${e.scopeType()} + ' #' + ${e.scopeId()}">LOT</td>
+                        <td><span class="badge amber" th:text="${e.validTo()}">date</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </th:block>
+
+        <th:block th:if="${passports != null and !#lists.isEmpty(passports)}">
+            <h2>Your passports</h2>
+            <div class="table-wrap">
+                <table class="data">
+                    <thead><tr><th>Passport</th><th>Style</th><th>Brand</th><th class="num">Version</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${passports}">
+                        <td><a class="mono" th:href="|/app/passports/${p.key()}|" th:text="${p.key()}">KEY</a></td>
+                        <td th:text="${p.style()}">style</td>
+                        <td th:text="${p.brand()}">brand</td>
+                        <td class="num" th:text="${p.version()}">1</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </th:block>
+
+        <h2>Lots <a class="hint" href="/app/lots" style="font-weight:400">see all →</a></h2>
+        <div th:replace="~{app/lots :: lotTable(${recentLots})}"></div>
+    </main>
+</div>
+</body>
+</html>

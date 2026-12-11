@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead('Passports')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <h1>Passports</h1>
+        <p class="lead" th:if="${me.brand()}">Your brand's passports in the brand view: supplier names and shipment detail that the public page leaves out.</p>
+        <p class="lead" th:if="${me.auditor()}">Every passport in the auditor view: everything, including declared figures, exact addresses and the integrity fingerprint.</p>
+
+        <div class="table-wrap">
+            <table class="data">
+                <thead><tr><th>Passport</th><th>Style</th><th>Brand</th><th class="num">Version</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${passports}">
+                    <td><a class="mono" th:href="|/app/passports/${p.key()}|" th:text="${p.key()}">KEY</a></td>
+                    <td th:text="${p.style()}">style</td>
+                    <td th:text="${p.brand()}">brand</td>
+                    <td class="num" th:text="${p.version()}">1</td>
+                    <td><a class="hint" th:href="|/p/${p.key()}|" target="_blank" rel="noopener">public page ↗</a></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(passports)}"><td colspan="5" class="hint">No passports yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

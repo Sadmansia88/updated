@@ -158,10 +158,16 @@ public class PublicPassportController {
             Map.entry("fibresPct", "Fibres"), Map.entry("recycledContentPct", "Recycled content"),
             Map.entry("organicContentPct", "Organic content"), Map.entry("countryByStep", "Made in"),
             Map.entry("certificates", "Valid certificates"), Map.entry("endOfLife", "End of life"),
-            Map.entry("waterLitres", "Water"), Map.entry("energyKwh", "Energy"), Map.entry("co2eKg", "CO₂e emissions"));
+            Map.entry("waterLitres", "Water"), Map.entry("energyKwh", "Energy"), Map.entry("co2eKg", "CO₂e emissions"),
+            Map.entry("declaredRecycledPct", "Recycled content declared"),
+            Map.entry("declaredOrganicPct", "Organic content declared"),
+            Map.entry("facilities", "Facilities"), Map.entry("purchasePrices", "Purchase prices"),
+            Map.entry("facilityConfidential", "Exact addresses and workers"),
+            Map.entry("evidenceFiles", "Certificate files"), Map.entry("integrityRoot", "Integrity fingerprint"),
+            Map.entry("lotCount", "Lots behind this passport"), Map.entry("lots", "Lot codes"));
 
     /** camelCase field name to a readable label. */
-    static String label(String name) {
+    public static String label(String name) {
         String known = LABELS.get(name);
         if (known != null) {
             return known;
@@ -172,7 +178,7 @@ public class PublicPassportController {
 
     /** A field value as text, with its unit, and certificates and per-step origins written out. */
     @SuppressWarnings("unchecked")
-    static String text(String name, Object value) {
+    public static String text(String name, Object value) {
         String unit = name.endsWith("Pct") ? "%" : name.endsWith("Litres") ? " L per piece"
                 : name.endsWith("Kwh") ? " kWh per piece" : name.endsWith("Kg") ? " kg per piece" : "";
         if (value instanceof Number && !unit.isEmpty()) {
@@ -187,6 +193,48 @@ public class PublicPassportController {
             List<String> parts = new ArrayList<>();
             m.forEach((k, v) -> parts.add(k + " in " + DisplayFormatter.format(v).replace("; ", " and ")));
             return String.join(" · ", parts);
+        }
+        if ("facilities".equals(name) && value instanceof List<?> list) {
+            List<String> parts = new ArrayList<>();
+            for (Object o : list) {
+                if (o instanceof Map<?, ?> f) {
+                    parts.add(f.get("step") + ": " + f.get("name") + " (" + f.get("city") + ", " + f.get("country") + ")");
+                }
+            }
+            return String.join("\n", parts);
+        }
+        if ("purchasePrices".equals(name) && value instanceof List<?> list) {
+            List<String> parts = new ArrayList<>();
+            for (Object o : list) {
+                if (o instanceof Map<?, ?> p) {
+                    parts.add(p.get("lot") + " from " + p.get("supplier") + ": unit price " + p.get("unitPrice"));
+                }
+            }
+            return String.join("\n", parts);
+        }
+        if ("facilityConfidential".equals(name) && value instanceof List<?> list) {
+            List<String> parts = new ArrayList<>();
+            for (Object o : list) {
+                if (o instanceof Map<?, ?> f) {
+                    parts.add(f.get("name") + ": " + f.get("addressExact")
+                            + (f.get("workerCount") == null ? "" : ", " + f.get("workerCount") + " workers"));
+                }
+            }
+            return String.join("\n", parts);
+        }
+        if ("findings".equals(name) && value instanceof List<?> list) {
+            List<String> parts = new ArrayList<>();
+            list.forEach(o -> parts.add(DisplayFormatter.format(o)));
+            return String.join("\n", parts);
+        }
+        if ("evidenceFiles".equals(name) && value instanceof List<?> list) {
+            List<String> parts = new ArrayList<>();
+            for (Object o : list) {
+                if (o instanceof Map<?, ?> f) {
+                    parts.add(String.valueOf(f.get("type")).toUpperCase(Locale.ROOT) + " certificate file " + f.get("file"));
+                }
+            }
+            return String.join("\n", parts);
         }
         if ("certificates".equals(name) && value instanceof List<?> list) {
             List<String> parts = new ArrayList<>();

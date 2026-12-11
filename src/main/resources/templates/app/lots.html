@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead('Lots')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <h1>Lots</h1>
+        <p class="lead" th:if="${me.brand()}">Only lots of your brand are listed. Other brands' lots cannot be opened, not even by typing their code.</p>
+        <p class="lead" th:unless="${me.brand()}">Every lot from fabric roll to carton. Open one to see its event history, footprint and integrity check.</p>
+
+        <div class="toolbar" style="margin-top:0">
+            <input class="search" type="search" placeholder="Filter by code, kind, step, style, status…" aria-label="Filter lots" id="lotFilter">
+        </div>
+
+        <div th:fragment="lotTable(lots)" class="table-wrap">
+            <table class="data" data-lots>
+                <thead><tr><th>Lot</th><th>Kind</th><th>Created by</th><th>Style</th><th class="num">Quantity</th><th class="num">Remaining</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="l : ${lots}">
+                    <td><a class="mono" th:href="|/app/lots/${l.code()}|" th:text="${l.code()}">LOT</a></td>
+                    <td th:text="${l.kind()}">fabric</td>
+                    <td th:text="${l.originStep()}">receive</td>
+                    <td th:text="${l.styleCode() ?: '–'}">NJ-100</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(l.initialQuantity(), 1, 'COMMA', 1, 'POINT')} + ' ' + ${#strings.toLowerCase(l.unit())}">100 kg</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(l.remaining(), 1, 'COMMA', 1, 'POINT')}">0</td>
+                    <td><span class="badge" th:classappend="${l.status() == 'ACTIVE'} ? 'green' : (${l.status() == 'QUARANTINED'} ? 'red' : 'grey')" th:text="${l.status()}">ACTIVE</span></td>
+                    <td style="white-space:nowrap"><a class="hint" th:href="|/app/trace?code=${l.code()}&dir=backward|">← trace</a> ·
+                        <a class="hint" th:href="|/app/trace?code=${l.code()}&dir=forward|">trace →</a></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(lots)}"><td colspan="8" class="hint">No lots.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+<script>
+    (function () {
+        var box = document.getElementById('lotFilter');
+        if (!box) { return; }
+        box.addEventListener('input', function () {
+            var q = box.value.trim().toLowerCase();
+            document.querySelectorAll('[data-lots] tbody tr').forEach(function (tr) {
+                tr.hidden = q && tr.textContent.toLowerCase().indexOf(q) < 0;
+            });
+        });
+    })();
+</script>
+</body>
+</html>

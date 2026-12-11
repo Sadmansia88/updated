@@ -4,6 +4,7 @@ import com.threadtrace.lot.domain.Lot;
 import com.threadtrace.lot.domain.LotModels.Edge;
 import com.threadtrace.lot.domain.LotModels.ShipmentLink;
 import com.threadtrace.lot.infra.jdbc.LineageRepository;
+import com.threadtrace.lot.infra.jdbc.EventRepository;
 import com.threadtrace.lot.infra.jdbc.LotRepository;
 import com.threadtrace.registry.domain.RegistryModels.Party;
 import com.threadtrace.registry.infra.jdbc.RegistryRepository;
@@ -12,6 +13,7 @@ import com.threadtrace.shared.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -41,14 +43,42 @@ public class TraceService {
                           String status, String styleCode, String originStep) {
     }
 
+    /** One event of a lot's history as people read it. The payload (which may hold prices) is left out. */
+    public record EventView(int seq, String type, Instant occurredAt, double quantity, String unit,
+                            String recordedBy, String hash, Long correctsEventId) {
+    }
+
     private final LotRepository lots;
     private final LineageRepository lineage;
     private final RegistryRepository registry;
+    private final EventRepository events;
 
-    public TraceService(LotRepository lots, LineageRepository lineage, RegistryRepository registry) {
+    public TraceService(LotRepository lots, LineageRepository lineage, RegistryRepository registry,
+                        EventRepository events) {
         this.lots = lots;
         this.lineage = lineage;
         this.registry = registry;
+        this.events = events;
+    }
+
+    /** Every lot the caller may see: all of them for factory and auditor, a brand's own lots for a brand. */
+    public List<LotView> visibleLots(Caller caller) {
+        Map<Long, String> brandCodes = new HashMap<>();
+        return lots.all().stream()
+                .filter(l -> caller.mayAccessBrand(l.brandId() == null ? null
+                        : brandCodes.computeIfAbsent(l.brandId(), id -> registry.brandById(id).map(b -> b.code()).orElse(null))))
+                .map(l -> new LotView(l.code(), l.kind(), l.unit().name(), l.initialQuantity(), l.remaining(),
+                        l.status().name(), l.styleCode(), l.originStep()))
+                .toList();
+    }
+
+    /** FR2: the immutable event history of one lot, oldest first, for a caller allowed to see the lot. */
+    public List<EventView> history(String code, Caller caller) {
+        Lot lot = scoped(code, caller);
+        return events.byLot(lot.id()).stream()
+                .map(e -> new EventView(e.seq(), e.type(), e.occurredAt(), e.quantity(), e.unit(), e.recordedBy(),
+                        e.hash(), e.correctsEventId()))
+                .toList();
     }
 
     public LotView lot(String code, Caller caller) {

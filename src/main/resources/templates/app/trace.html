@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead('Trace')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <h1>Trace</h1>
+        <p class="lead">Backward: a carton or style back to every source lot and supplier. Forward: a fabric lot to every
+            carton, shipment and buyer.</p>
+
+        <section class="panel">
+            <form action="/app/trace" method="get" class="form-row">
+                <div class="field">
+                    <label for="code">Lot code</label>
+                    <input id="code" name="code" th:value="${code}" placeholder="e.g. CTN-ORG-1 or FAB-ORG-1" list="lotcodes">
+                    <datalist id="lotcodes"><option th:each="l : ${examples}" th:value="${l.code()}"></option></datalist>
+                </div>
+                <div class="field" style="flex:0 0 220px">
+                    <label for="dir">Direction</label>
+                    <select id="dir" name="dir">
+                        <option value="backward" th:selected="${dir == 'backward'}">Backward: to the sources</option>
+                        <option value="forward" th:selected="${dir == 'forward'}">Forward: to the shipments</option>
+                    </select>
+                </div>
+                <button class="btn" type="submit" style="width:auto">Trace lot</button>
+            </form>
+            <form action="/app/trace" method="get" class="form-row" style="margin-top:14px">
+                <div class="field">
+                    <label for="style">…or a whole style, backward</label>
+                    <input id="style" name="style" th:value="${style}" placeholder="e.g. NJ-200">
+                </div>
+                <button class="btn ghost" type="submit" style="width:auto">Trace style</button>
+            </form>
+            <p class="hint" th:if="${!#lists.isEmpty(examples)}" style="margin:12px 0 0">Examples:
+                <th:block th:each="l, st : ${examples}"><a th:href="|/app/trace?code=${l.code()}&dir=${#strings.equalsIgnoreCase(l.originStep(), 'receive') ? 'forward' : 'backward'}|" th:text="${l.code()}">X</a><th:block th:unless="${st.last}">, </th:block></th:block>
+            </p>
+        </section>
+
+        <div class="alert-box error" th:if="${error}" th:text="${error}">error</div>
+
+        <th:block th:if="${result != null}">
+            <div class="alert-box info">
+                <b th:text="${result.direction() == 'BACKWARD'} ? 'Backward trace' : 'Forward trace'">Trace</b> of
+                <b class="mono" th:text="${result.root()}">X</b>:
+                <span th:text="${#lists.size(result.nodes())} + ' lots, ' + ${#lists.size(result.edges())} + ' links, found in ' + ${#numbers.formatDecimal(result.elapsedMicros() / 1000.0, 1, 1)} + ' ms'">n lots</span>
+            </div>
+
+            <h2>Lineage, in production order</h2>
+            <div class="flow">
+                <th:block th:each="lv, st : ${levels}">
+                    <div class="level">
+                        <h3 th:text="${lv.title()}">Level</h3>
+                        <a class="node" th:each="n : ${lv.nodes()}" th:href="|/app/lots/${n.code()}|" th:classappend="${n.depth() == 0} ? 'root'">
+                            <b th:text="${n.code()}">LOT</b>
+                            <small th:text="${n.kind()} + ' · ' + ${n.originStep()}">fabric · receive</small>
+                            <small th:text="${#numbers.formatDecimal(n.quantity(), 1, 'COMMA', 1, 'POINT')} + ' ' + ${#strings.toLowerCase(n.unit())}">100 kg</small>
+                            <small th:if="${n.supplier() != null}" th:text="${n.supplier()} + ', ' + ${n.supplierCountry()}">supplier</small>
+                        </a>
+                    </div>
+                    <div class="arrow" th:unless="${st.last}" aria-hidden="true">→</div>
+                </th:block>
+            </div>
+
+            <th:block th:if="${!#lists.isEmpty(result.suppliers())}">
+                <h2>Source suppliers</h2>
+                <div class="chips"><span class="chip" th:each="s : ${result.suppliers()}" th:text="${s}">supplier</span></div>
+            </th:block>
+
+            <th:block th:if="${!#lists.isEmpty(result.shipments())}">
+                <h2>Shipments and buyers</h2>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead><tr><th>Shipment</th><th>Buyer</th><th>Destination</th><th>Carton</th></tr></thead>
+                        <tbody>
+                        <tr th:each="s : ${result.shipments()}">
+                            <td class="mono" th:text="${s.shipment()}">SHP</td>
+                            <td th:text="${s.buyer()}">buyer</td>
+                            <td th:text="${s.country()}">country</td>
+                            <td><a class="mono" th:href="|/app/lots/${s.lotCode()}|" th:text="${s.lotCode()}">CTN</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </th:block>
+
+            <h2>Paths</h2>
+            <div class="table-wrap">
+                <table class="data">
+                    <tbody><tr th:each="p : ${result.paths()}"><td class="mono" th:text="${p}">path</td></tr></tbody>
+                </table>
+            </div>
+        </th:block>
+    </main>
+</div>
+</body>
+</html>

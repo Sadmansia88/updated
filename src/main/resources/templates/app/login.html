@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead('Sign in')}"></head>
+<body>
+<div class="login-wrap">
+    <div class="login">
+        <a class="logo" href="/">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2f6b52"/><path d="M9 22c4-1 6-4 7-8s4-6 7-6" fill="none" stroke="#7ee2a8" stroke-width="2.6" stroke-linecap="round"/><circle cx="9" cy="22" r="2.6" fill="#fff"/><circle cx="23" cy="8" r="2.6" fill="#fff"/></svg>
+            ThreadTrace
+        </a>
+        <section class="panel">
+            <h1>Partner sign-in</h1>
+            <p class="hint" style="margin:0">For factories, brands and auditors. Shoppers can use the
+                <a href="/">public passports</a> without signing in.</p>
+
+            <div class="alert-box error" th:if="${param.error}" style="margin:16px 0 0">Wrong username or password.</div>
+            <div class="alert-box ok" th:if="${param.logout}" style="margin:16px 0 0">You have signed out.</div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input id="username" name="username" autocomplete="username" required autofocus>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input id="password" name="password" type="password" autocomplete="current-password" required>
+                </div>
+                <button class="btn" type="submit">Sign in</button>
+            </form>
+        </section>
+
+        <section class="panel demo-accounts" th:if="${accounts != null and !#lists.isEmpty(accounts)}">
+            <h2>Demo accounts</h2>
+            <p class="hint" style="margin:0 0 12px">Click one to fill in the form. Each role sees different data.</p>
+            <button type="button" th:each="a : ${accounts}" th:attr="data-user=${a.username()},data-pass=${a.password()}">
+                <span><b th:text="${a.role()}">Role</b><small th:text="${a.sees()}">sees</small></span>
+                <span class="mono" th:text="${a.username()}">user</span>
+            </button>
+        </section>
+    </div>
+</div>
+<script>
+    document.querySelectorAll('[data-user]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.getElementById('username').value = b.getAttribute('data-user');
+            document.getElementById('password').value = b.getAttribute('data-pass');
+            document.querySelector('.login form button[type=submit]').focus();
+        });
+    });
+</script>
+</body>
+</html>

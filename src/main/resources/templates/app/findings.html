@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead('Audit findings')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <h1>Audit findings</h1>
+        <p class="lead">Problems found by scanning every lot, claim and certificate on <b th:text="${today}">date</b>:
+            over-claimed content, expired certificates, losses beyond the allowed limit, lots with unknown origin.</p>
+
+        <div class="table-wrap">
+            <table class="data">
+                <thead><tr><th>Severity</th><th>Problem</th><th>Subject</th><th>What was found</th></tr></thead>
+                <tbody>
+                <tr th:each="f : ${findings}">
+                    <td><span class="badge" th:classappend="${f.severity() == 'HIGH'} ? 'red' : 'amber'" th:text="${f.severity()}">HIGH</span></td>
+                    <td class="mono" th:text="${f.code()}">CODE</td>
+                    <td><a th:if="${f.subjectType() == 'LOT'}" class="mono" th:href="|/app/lots/${f.subject()}|" th:text="${f.subject()}">LOT</a>
+                        <span th:unless="${f.subjectType() == 'LOT'}" th:text="${f.subjectType()} + ' ' + ${f.subject()}">X</span></td>
+                    <td th:text="${f.message()}">message</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(findings)}"><td colspan="4" class="hint">No problems found.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>
