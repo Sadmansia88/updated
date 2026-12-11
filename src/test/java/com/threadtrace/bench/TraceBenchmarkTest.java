@@ -1,5 +1,8 @@
 package com.threadtrace.bench;
 
+import com.threadtrace.IntegrationSupport;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import com.threadtrace.lot.application.TraceService;
 import com.threadtrace.shared.Audience;
 import com.threadtrace.shared.Caller;
@@ -22,9 +25,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Events are inserted with placeholder hashes: this test measures lineage queries, not integrity.
  */
 @Tag("bench")
-@SpringBootTest(properties = {URL + "bench" + H2_OPTIONS, "threadtrace.evidence-dir=target/test-data/bench/evidence",
-        "threadtrace.cache-dir=target/test-data/bench/cache"})
+@SpringBootTest(properties = {URL + "bench" + H2_OPTIONS})
 class TraceBenchmarkTest {
+    @DynamicPropertySource
+    static void dirs(DynamicPropertyRegistry registry) {
+        IntegrationSupport.freshDirs(registry, "bench");
+    }
+
     private static final int LEVELS = 6;
     private static final int CHAINS = 33_333;                 // 33,333 chains x 6 lots = 199,998 lots
     private static final int EVENTS_PER_LOT = 10;

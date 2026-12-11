@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS party (
     name VARCHAR(200) NOT NULL,
     kind VARCHAR(20) NOT NULL,              -- SUPPLIER | FACTORY
     supplier_type VARCHAR(30),              -- SPINNING_MILL | FABRIC_MILL | DYE_HOUSE | WASH_PLANT | TRIMS
-    country VARCHAR(2) NOT NULL,
+    country VARCHAR(64) NOT NULL,
     city VARCHAR(100),
     address_exact VARCHAR(300),             -- CONFIDENTIAL: never in the public view
     worker_count INT,                       -- CONFIDENTIAL
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS shipment (
     ref VARCHAR(60) NOT NULL UNIQUE,
     brand_id BIGINT NOT NULL,
     buyer_name VARCHAR(200) NOT NULL,
-    destination_country VARCHAR(2),
+    destination_country VARCHAR(64),
     shipped_on DATE
 );
 

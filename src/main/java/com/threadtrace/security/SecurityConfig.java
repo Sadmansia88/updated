@@ -10,12 +10,14 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Roles: FACTORY (writes events, evidence, imports), BRAND (own brand only), AUDITOR (everything, read-only),
@@ -30,15 +32,27 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    /** Demo users come from configuration; replace with a real user store in production. */
+    /**
+     * Demo users come from configuration; replace with a real user store in production.
+     * Not InMemoryUserDetailsManager: it stores plain {@code User} copies and would drop the brand scope of
+     * {@link TtUser}. A fresh instance is returned on every lookup because authentication erases credentials.
+     */
     @Bean
     public UserDetailsService users(TtProperties props, PasswordEncoder encoder) {
-        InMemoryUserDetailsManager manager = new InMemoryUserDetailsManager();
+        Map<String, UserCfg> byName = new HashMap<>();
+        Map<String, String> hashes = new HashMap<>();
         for (UserCfg u : props.users()) {
-            manager.createUser(new TtUser(u.username(), encoder.encode(u.password()),
-                    List.of(new SimpleGrantedAuthority("ROLE_" + u.role().toUpperCase())), u.brand()));
+            byName.put(u.username(), u);
+            hashes.put(u.username(), encoder.encode(u.password()));
         }
-        return manager;
+        return username -> {
+            UserCfg u = byName.get(username);
+            if (u == null) {
+                throw new UsernameNotFoundException(username);
+            }
+            return new TtUser(u.username(), hashes.get(username),
+                    List.of(new SimpleGrantedAuthority("ROLE_" + u.role().toUpperCase())), u.brand());
+        };
     }
 
     @Bean
