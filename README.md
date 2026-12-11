@@ -77,6 +77,24 @@ curl -u factory:factory123 -H 'Content-Type: application/json' \
 The "Organic shirt" card turns to version 2 within about 10 seconds. The website shows only the public view of each
 passport; `PublicSiteTest` checks every page for confidential values.
 
+## Partner dashboard (sign in)
+
+Open `/login` (or **Partner sign-in** at the top of the website). In the demo profile the login page lists the demo
+accounts; click one to fill in the form. Each role sees different pages:
+
+| Page | Factory | Brand (`nordic`, `berline`) | Auditor |
+|---|---|---|---|
+| `/app` overview | all lots, alerts | own lots, own passports | everything, finding count |
+| `/app/lots`, `/app/lots/{code}` | all lots, events, footprint, integrity | own brand's lots only | all lots |
+| `/app/trace` backward / forward / by style (FR3) | yes | own brand's lots only | yes |
+| `/app/alerts` certificate expiry (FR5) | yes | no | yes |
+| `/app/findings` audit problems (FR8) | no | no | yes |
+| `/app/passports/{key}` | no | brand view, marks fields the public does not see | auditor view, including addresses |
+
+A page a role may not open shows "No access"; another brand's lot or passport answers 404, the same as one that does
+not exist. The API keeps HTTP Basic; the dashboard uses a form login with a session and CSRF protection.
+`DashboardTest` covers the sign-in, each role's pages and brand isolation.
+
 ## Put it on the internet (Render)
 
 1. Sign in at https://render.com with GitHub.

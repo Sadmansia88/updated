@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead(${view.passportKey()})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <p class="crumbs"><a href="/app/passports">Passports</a> › <span th:text="${view.passportKey()}">KEY</span></p>
+        <h1 class="mono" style="font-size:1.4rem" th:text="${view.passportKey()}">KEY</h1>
+        <p class="lead"><span th:text="${audience}">Brand</span> view, version <b th:text="${view.version()}">1</b>.
+            <a th:href="|/p/${view.passportKey()}|" target="_blank" rel="noopener">Compare with the public page ↗</a></p>
+
+        <div class="alert-box info">
+            <span class="badge lock">🔒 not public</span>
+            <b th:text="${hiddenCount}">5</b> of the fields below are shown to you only: the public passport leaves them out.
+        </div>
+
+        <div class="form-row" style="margin-bottom:6px" th:if="${#lists.size(versions) > 1}">
+            <span class="hint">Versions:</span>
+            <a th:each="n : ${versions}" class="chip" th:classappend="${n == view.version()} ? 'on'"
+               th:href="|/app/passports/${view.passportKey()}?v=${n}|" th:text="'v' + ${n}">v1</a>
+        </div>
+
+        <section class="panel" th:each="s : ${sections}" style="margin-top:16px">
+            <h2 th:text="${s.title()}">Section</h2>
+            <dl>
+                <th:block th:each="r : ${s.rows()}">
+                    <dt th:text="${r.label()}">label</dt>
+                    <dd><span th:text="${r.text()}">value</span>
+                        <span class="badge lock" th:if="${r.confidential()}" style="margin-left:6px">🔒 not public</span></dd>
+                </th:block>
+            </dl>
+        </section>
+    </main>
+</div>
+</body>
+</html>

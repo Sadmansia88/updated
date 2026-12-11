@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead(${lot.code()})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <p class="crumbs"><a href="/app/lots">Lots</a> › <span th:text="${lot.code()}">LOT</span></p>
+        <h1 class="mono" style="font-size:1.5rem" th:text="${lot.code()}">LOT</h1>
+        <p class="lead"><span th:text="${lot.kind()}">fabric</span>, created by <b th:text="${lot.originStep()}">receive</b>
+            <th:block th:if="${lot.styleCode() != null}"> for style <b th:text="${lot.styleCode()}">NJ</b></th:block>.
+            <span class="badge" th:classappend="${lot.status() == 'ACTIVE'} ? 'green' : 'grey'" th:text="${lot.status()}">ACTIVE</span></p>
+
+        <div class="form-row" style="margin-bottom:8px">
+            <a class="btn small" th:href="|/app/trace?code=${lot.code()}&dir=backward|">← Trace back to sources</a>
+            <a class="btn small" th:href="|/app/trace?code=${lot.code()}&dir=forward|">Trace forward to shipments →</a>
+        </div>
+
+        <div class="stats" style="margin-top:16px">
+            <div class="stat"><b th:text="${#numbers.formatDecimal(lot.initialQuantity(), 1, 'COMMA', 1, 'POINT')}">100</b><span th:text="${#strings.toLowerCase(lot.unit())} + ' created'">kg</span></div>
+            <div class="stat"><b th:text="${#numbers.formatDecimal(lot.remaining(), 1, 'COMMA', 1, 'POINT')}">0</b><span th:text="${#strings.toLowerCase(lot.unit())} + ' remaining'">kg</span></div>
+            <div class="stat"><b th:text="${#numbers.formatDecimal(footprint.co2eKg(), 1, 'COMMA', 2, 'POINT')}">1</b><span>kg CO₂e in total</span></div>
+            <div class="stat"><b th:text="${#numbers.formatDecimal(footprint.energyKwh(), 1, 'COMMA', 2, 'POINT')}">1</b><span>kWh energy in total</span></div>
+        </div>
+
+        <th:block th:if="${integrity != null}">
+            <h2>Integrity (hash chain)</h2>
+            <div class="alert-box" th:classappend="${integrity.valid()} ? 'ok' : 'error'">
+                <b th:text="${integrity.valid()} ? '✓ The event chain of this lot is intact.' : '✗ The event chain of this lot has been altered.'">ok</b>
+                <span th:text="${integrity.events()} + ' events checked.'">3 events</span>
+                <ul th:if="${!#lists.isEmpty(integrity.problems())}" style="margin:8px 0 0">
+                    <li th:each="p : ${integrity.problems()}" th:text="${p}">problem</li>
+                </ul>
+            </div>
+        </th:block>
+
+        <h2>Event history <span class="hint" style="font-weight:400">immutable; corrections are new events</span></h2>
+        <div class="table-wrap">
+            <table class="data">
+                <thead><tr><th class="num">#</th><th>Event</th><th class="num">Quantity</th><th>When</th><th>Recorded by</th><th>Hash</th></tr></thead>
+                <tbody>
+                <tr th:each="e : ${events}">
+                    <td class="num" th:text="${e.seq()}">1</td>
+                    <td><b th:text="${e.type()}">RECEIVE</b>
+                        <span class="badge amber" th:if="${e.correctsEventId() != null}" th:text="'corrects event ' + ${e.correctsEventId()}">correction</span></td>
+                    <td class="num" th:text="${#numbers.formatDecimal(e.quantity(), 1, 'COMMA', 1, 'POINT')} + ' ' + ${#strings.toLowerCase(e.unit())}">100 kg</td>
+                    <td th:text="${#strings.replace(#strings.substring(e.occurredAt().toString(), 0, 16), 'T', ' ')}">date</td>
+                    <td th:text="${e.recordedBy()}">factory</td>
+                    <td class="mono" th:title="${e.hash()}" th:text="${#strings.substring(e.hash(), 0, 12)} + '…'">hash</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2>Footprint <span class="hint" style="font-weight:400" th:text="'allocated ' + ${#strings.toLowerCase(method)} + ' through splits and merges'">by mass</span></h2>
+        <div class="table-wrap">
+            <table class="data">
+                <thead><tr><th></th><th class="num">Water (L)</th><th class="num">Energy (kWh)</th><th class="num">CO₂e (kg)</th></tr></thead>
+                <tbody>
+                <tr><td>Whole lot</td><td class="num" th:text="${#numbers.formatDecimal(footprint.waterLitres(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(footprint.energyKwh(), 1, 'COMMA', 3, 'POINT')}">0</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(footprint.co2eKg(), 1, 'COMMA', 3, 'POINT')}">0</td></tr>
+                <tr th:if="${perPiece != null}"><td>Per piece</td><td class="num" th:text="${#numbers.formatDecimal(perPiece.waterLitres(), 1, 'COMMA', 3, 'POINT')}">0</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(perPiece.energyKwh(), 1, 'COMMA', 3, 'POINT')}">0</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(perPiece.co2eKg(), 1, 'COMMA', 3, 'POINT')}">0</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

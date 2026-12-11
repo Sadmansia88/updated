@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Shared parts of the partner dashboard. -->
+<head th:fragment="appHead(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title th:text="${title} + ' · ThreadTrace dashboard'">ThreadTrace dashboard</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+
+<aside class="side" th:fragment="appSide">
+    <a class="logo" href="/app">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2f6b52"/><path d="M9 22c4-1 6-4 7-8s4-6 7-6" fill="none" stroke="#7ee2a8" stroke-width="2.6" stroke-linecap="round"/><circle cx="9" cy="22" r="2.6" fill="#fff"/><circle cx="23" cy="8" r="2.6" fill="#fff"/></svg>
+        ThreadTrace
+    </a>
+    <nav aria-label="Dashboard">
+        <a href="/app" th:classappend="${page == 'home'} ? 'on'">▦ Overview</a>
+        <a href="/app/lots" th:classappend="${page == 'lots'} ? 'on'">▤ Lots</a>
+        <a href="/app/trace" th:classappend="${page == 'trace'} ? 'on'">⇄ Trace</a>
+        <a th:if="${me.factory() or me.auditor()}" href="/app/alerts" th:classappend="${page == 'alerts'} ? 'on'">⚠ Certificate alerts</a>
+        <a th:if="${me.auditor()}" href="/app/findings" th:classappend="${page == 'findings'} ? 'on'">⚑ Audit findings</a>
+        <a th:if="${me.brand() or me.auditor()}" href="/app/passports" th:classappend="${page == 'passports'} ? 'on'">▣ Passports</a>
+        <div class="sep">Public</div>
+        <a href="/" target="_blank" rel="noopener">↗ Public website</a>
+    </nav>
+    <div class="who">
+        <b th:text="${me.username()}">user</b>
+        <span class="role" th:text="${me.brandCode() != null} ? ${me.role() + ' · ' + me.brandCode()} : ${me.role()}">Role</span>
+        <form th:action="@{/logout}" method="post"><button type="submit">Sign out</button></form>
+    </div>
+</aside>
+
+</body>
+</html>

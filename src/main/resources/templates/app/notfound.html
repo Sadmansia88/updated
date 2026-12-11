@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead('Not found')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <h1>Not found</h1>
+        <p class="lead">It does not exist, or it belongs to a brand you cannot see. Both look the same on purpose, so
+            other brands' lots and passports cannot even be discovered.</p>
+        <a class="btn small" href="/app">← Back to the overview</a>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead('Certificate alerts')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <h1>Certificate alerts</h1>
+        <p class="lead">A certificate within <b th:text="${days}">30</b> days of its end raises an alert. When it expires,
+            every passport relying on it drops the claim and gets a new version, automatically.</p>
+
+        <h2>Expiring within <span th:text="${days}">30</span> days</h2>
+        <div class="table-wrap">
+            <table class="data">
+                <thead><tr><th>Certificate</th><th>Issuer</th><th>Scope</th><th>Certifies</th><th>Valid from</th><th>Valid until</th></tr></thead>
+                <tbody>
+                <tr th:each="e : ${expiring}">
+                    <td th:text="${#strings.toUpperCase(e.typeCode())}">GOTS</td>
+                    <td th:text="${e.issuer()}">issuer</td>
+                    <td th:text="${e.scopeType()} + ' #' + ${e.scopeId()}">LOT #3</td>
+                    <td><th:block th:if="${e.certifiedRecycledPct() != null}" th:text="${#numbers.formatDecimal(e.certifiedRecycledPct(), 1, 0)} + '% recycled'"></th:block>
+                        <th:block th:if="${e.certifiedOrganicPct() != null}" th:text="${#numbers.formatDecimal(e.certifiedOrganicPct(), 1, 0)} + '% organic'"></th:block></td>
+                    <td th:text="${e.validFrom()}">date</td>
+                    <td><span class="badge amber" th:text="${e.validTo()}">date</span></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(expiring)}"><td colspan="6" class="hint">No certificate ends within the next <span th:text="${days}">30</span> days.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2>Alerts raised</h2>
+        <div class="table-wrap">
+            <table class="data">
+                <thead><tr><th>Kind</th><th>Message</th><th>Raised</th></tr></thead>
+                <tbody>
+                <tr th:each="a : ${alerts}">
+                    <td><span class="badge" th:classappend="${#strings.contains(a.kind(), 'EXPIRED')} ? 'red' : 'amber'" th:text="${a.kind()}">EXPIRING</span></td>
+                    <td th:text="${a.message()}">message</td>
+                    <td class="hint" th:text="${a.raised()}">date</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(alerts)}"><td colspan="3" class="hint">No alerts yet. The scan runs every night at 02:00.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

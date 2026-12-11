@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{app/layout :: appHead('Not allowed')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{app/layout :: appSide}"></aside>
+    <main class="main">
+        <h1>Not allowed for your role</h1>
+        <p class="lead">This page is for another role. A brand cannot read audit findings, and a factory cannot read passports.</p>
+        <a class="btn small" href="/app">← Back to the overview</a>
+    </main>
+</div>
+</body>
+</html>

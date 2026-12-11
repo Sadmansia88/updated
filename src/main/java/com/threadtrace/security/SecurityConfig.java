@@ -4,6 +4,7 @@ import com.threadtrace.config.TtProperties;
 import com.threadtrace.config.TtProperties.UserCfg;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -55,7 +56,29 @@ public class SecurityConfig {
         };
     }
 
+    /**
+     * The partner dashboard in the browser: a sign-in form and a session, with CSRF protection. Factory, brand and
+     * auditor see different pages; the per-brand scoping is enforced again by the application services.
+     */
     @Bean
+    @Order(1)
+    public SecurityFilterChain dashboardChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/app/**", "/login", "/logout")
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers("/login").permitAll()
+                        .requestMatchers("/app/findings/**").hasAnyRole("AUDITOR", "ADMIN")
+                        .requestMatchers("/app/alerts/**").hasAnyRole("FACTORY", "ADMIN", "AUDITOR")
+                        .requestMatchers("/app/passports/**").hasAnyRole("BRAND", "AUDITOR")
+                        .anyRequest().authenticated())
+                .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/app", true).permitAll())
+                .logout(l -> l.logoutUrl("/logout").logoutSuccessUrl("/login?logout").permitAll())
+                .exceptionHandling(e -> e.accessDeniedPage("/app/denied"));
+        return http.build();
+    }
+
+    /** The API (HTTP Basic, for factory systems and scripts) and the public website. */
+    @Bean
+    @Order(2)
     public SecurityFilterChain chain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 .httpBasic(Customizer.withDefaults())

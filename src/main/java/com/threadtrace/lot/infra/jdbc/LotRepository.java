@@ -65,6 +65,10 @@ public class LotRepository {
         return db.jdbc().sql("SELECT * FROM lot WHERE id IN (:ids)").param("ids", ids).query(LOT).list();
     }
 
+    public List<Lot> all() {
+        return db.jdbc().sql("SELECT * FROM lot ORDER BY code").query(LOT).list();
+    }
+
     public List<Lot> bySupplier(long supplierId) {
         return db.jdbc().sql("SELECT * FROM lot WHERE supplier_id = :s").param("s", supplierId).query(LOT).list();
     }
