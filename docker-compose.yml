@@ -1,0 +1,11 @@
+# PostgreSQL for the "postgres" profile:  docker compose up -d
+# then: mvn spring-boot:run -Dspring-boot.run.profiles=postgres,demo
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: threadtrace
+      POSTGRES_USER: threadtrace
+      POSTGRES_PASSWORD: threadtrace
+    ports:
+      - "5432:5432"

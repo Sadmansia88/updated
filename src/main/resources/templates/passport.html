@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'Digital product passport ' + ${view.passportKey()}">Digital product passport</title>
+    <style>
+        body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f6f7f4;color:#1c2a24}
+        header{background:#1f4d3a;color:#fff;padding:16px}
+        header h1{font-size:1.15rem;margin:0}
+        header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
+        main{padding:12px;max-width:640px;margin:0 auto}
+        section{background:#fff;border-radius:8px;padding:12px 14px;margin:12px 0;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+        h2{font-size:1rem;margin:0 0 8px;color:#1f4d3a}
+        dl{margin:0;display:grid;grid-template-columns:40% 60%;gap:4px 8px;font-size:.92rem}
+        dt{color:#566}
+        dd{margin:0;word-break:break-word}
+        footer{padding:12px;font-size:.8rem;color:#566;text-align:center}
+        img{display:block;margin:8px auto}
+    </style>
+</head>
+<body>
+<header>
+    <h1>Digital product passport</h1>
+    <p th:text="'Version ' + ${view.version()} + ' · ' + ${view.passportKey()}">Version 1</p>
+</header>
+<main>
+    <section th:each="s : ${sections}">
+        <h2 th:text="${s.title()}">Section</h2>
+        <dl>
+            <th:block th:each="r : ${s.rows()}">
+                <dt th:text="${r.label()}">label</dt>
+                <dd th:text="${r.text()}">value</dd>
+            </th:block>
+        </dl>
+    </section>
+    <section>
+        <h2>Scan again</h2>
+        <img th:src="${qrUrl}" alt="QR code of this passport" width="160" height="160" loading="lazy">
+    </section>
+</main>
+<footer>
+    <a th:href="${view.verifyUrl()}">Verify that the production records behind this passport are unaltered</a>
+</footer>
+</body>
+</html>

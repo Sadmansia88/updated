@@ -1,0 +1,84 @@
+spring:
+  application:
+    name: threadtrace
+  datasource:
+    # Default: in-memory H2 in PostgreSQL mode (zero setup). Use --spring.profiles.active=postgres for PostgreSQL.
+    url: jdbc:h2:mem:threadtrace;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+  thymeleaf:
+    cache: true
+
+server:
+  compression:
+    enabled: true
+    min-response-size: 512
+    mime-types: text/html,application/json
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+# ---------------------------------------------------------------------------
+# Everything below is CONFIGURATION, not code (QA5): a new process step, certificate
+# type or emission factor is added here and nowhere else.
+# ---------------------------------------------------------------------------
+threadtrace:
+  public-base-url: http://localhost:8080
+  evidence-dir: data/evidence
+  cache-dir: data/public-cache
+  allocation-method: MASS          # MASS | PIECES  (strategy used to share footprint through splits/merges)
+  expiry-alert-days: 30
+  mass-tolerance-pct: 0.5          # rounding tolerance for mass balance
+
+  # kind: RECEIVE | TRANSFORM | SHIP | CORRECTION.  mode: BLOCK rejects the event, FLAG records it with a flag.
+  steps:
+    receive:  { label: Receive,  kind: RECEIVE,    output-kind: FABRIC,  output-unit: KG }
+    cut:      { label: Cut,      kind: TRANSFORM,  max-loss-pct: 12, mode: FLAG,  output-kind: BUNDLE,  output-unit: PIECE }
+    sew:      { label: Sew,      kind: TRANSFORM,  max-loss-pct: 3,  mode: BLOCK, output-kind: GARMENT, output-unit: PIECE }
+    wash:     { label: Wash,     kind: TRANSFORM,  max-loss-pct: 4,  mode: BLOCK, output-kind: GARMENT, output-unit: PIECE }
+    dye:      { label: Dye,      kind: TRANSFORM,  max-loss-pct: 5,  mode: BLOCK, output-kind: FABRIC,  output-unit: KG }
+    finish:   { label: Finish,   kind: TRANSFORM,  max-loss-pct: 2,  mode: BLOCK, output-kind: GARMENT, output-unit: PIECE }
+    pack:     { label: Pack,     kind: TRANSFORM,  max-loss-pct: 0,  mode: BLOCK, output-kind: CARTON,  output-unit: CARTON }
+    split:    { label: Split,    kind: TRANSFORM,  max-loss-pct: 0,  mode: BLOCK }
+    merge:    { label: Merge,    kind: TRANSFORM,  max-loss-pct: 0,  mode: BLOCK }
+    ship:     { label: Ship,     kind: SHIP }
+    correct:  { label: Correction, kind: CORRECTION }
+
+  # claim: NONE | RECYCLED | ORGANIC | TEST
+  evidence-types:
+    grs:    { name: Global Recycled Standard, claim: RECYCLED }
+    rcs:    { name: Recycled Claim Standard,  claim: RECYCLED }
+    gots:   { name: Global Organic Textile Standard, claim: ORGANIC }
+    ocs:    { name: Organic Content Standard, claim: ORGANIC }
+    oeko:   { name: OEKO-TEX Standard 100,   claim: NONE }
+    lab:    { name: Laboratory test report,  claim: TEST }
+
+  emission-factors:              # kg CO2e per unit
+    electricity-bd: 0.62         # per kWh, Bangladesh grid mix (illustrative)
+    steam:          0.25         # per kWh thermal
+    natural-gas:    0.20
+    fibre-cotton:   5.9          # per kg
+    fibre-polyester: 4.0
+    fibre-recycled-polyester: 1.5
+
+  users:
+    - { username: factory,  password: factory123,  role: FACTORY }
+    - { username: auditor,  password: auditor123,  role: AUDITOR }
+    - { username: nordic,   password: nordic123,   role: BRAND, brand: NORDIC }
+    - { username: berline,  password: berline123,  role: BRAND, brand: BERLINE }
